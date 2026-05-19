@@ -63,13 +63,15 @@ function initUI() {
   initModeToggle();
   initRecordingUI();
   initScreenshotUI();
+  initScheduleUI();
 }
 
 // ── Mode toggle ────────────────────────────────────────────────────────────
 function initModeToggle() {
-  const modeBtns        = document.querySelectorAll('.mode-btn');
-  const videoOptions    = document.getElementById('video-options');
+  const modeBtns         = document.querySelectorAll('.mode-btn');
+  const videoOptions     = document.getElementById('video-options');
   const screenshotOptions = document.getElementById('screenshot-options');
+  const scheduleOptions  = document.getElementById('schedule-options');
 
   modeBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -78,6 +80,8 @@ function initModeToggle() {
       const mode = btn.dataset.mode;
       videoOptions.hidden      = mode !== 'video';
       screenshotOptions.hidden = mode !== 'screenshot';
+      scheduleOptions.hidden   = mode !== 'schedule';
+      if (mode === 'schedule') refreshUpcomingList();
     });
   });
 }
@@ -219,4 +223,139 @@ function friendlyAuthError(raw) {
   if (raw.includes('did not approve') || raw.includes('cancelled') || raw.includes('canceled'))
     return 'Sign-in was cancelled. Please try again.';
   return raw;
+}
+
+// ── Schedule UI ───────────────────────────────────────────────────────────
+function initScheduleUI() {
+  const urlInput   = document.getElementById('sched-url');
+  const whenInput  = document.getElementById('sched-when');
+  const micToggle  = document.getElementById('sched-mic');
+  const scheduleBtn = document.getElementById('schedule-btn');
+  const errorEl    = document.getElementById('sched-error');
+
+  // Default the datetime picker to "now + 5 minutes" so it's a valid future time
+  const def = new Date(Date.now() + 5 * 60 * 1000);
+  whenInput.value = toLocalDatetimeString(def);
+  whenInput.min   = toLocalDatetimeString(new Date(Date.now() + 60 * 1000));
+
+  scheduleBtn.addEventListener('click', async () => {
+    errorEl.hidden = true;
+
+    const url = urlInput.value.trim();
+    const whenStr = whenInput.value;
+    if (!url) return showScheduleError('Please enter a meeting URL.');
+    if (!/^https?:\/\//i.test(url)) return showScheduleError('URL must start with http:// or https://');
+    if (!whenStr) return showScheduleError('Please pick a start time.');
+
+    const whenMs = new Date(whenStr).getTime();
+    if (!isFinite(whenMs)) return showScheduleError('Invalid date/time.');
+    if (whenMs < Date.now() + 30 * 1000) return showScheduleError('Pick a time at least 30 seconds in the future.');
+
+    const id = 'sched-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+    const schedule = {
+      id,
+      url,
+      whenMs,
+      mic: micToggle.checked,
+      createdAt: Date.now(),
+    };
+
+    const { schedules = {} } = await chrome.storage.local.get('schedules');
+    schedules[id] = schedule;
+    await chrome.storage.local.set({ schedules });
+
+    chrome.alarms.create(id, { when: whenMs });
+
+    // Reset form and refresh list
+    urlInput.value = '';
+    whenInput.value = toLocalDatetimeString(new Date(Date.now() + 5 * 60 * 1000));
+    await refreshUpcomingList();
+
+    // Quick confirmation flash on the button
+    const orig = scheduleBtn.innerHTML;
+    scheduleBtn.innerHTML = 'Scheduled ✓';
+    scheduleBtn.disabled = true;
+    setTimeout(() => { scheduleBtn.innerHTML = orig; scheduleBtn.disabled = false; }, 1400);
+  });
+
+  function showScheduleError(msg) {
+    errorEl.textContent = msg;
+    errorEl.hidden = false;
+  }
+}
+
+async function refreshUpcomingList() {
+  const listEl = document.getElementById('upcoming-list');
+  if (!listEl) return;
+
+  const { schedules = {} } = await chrome.storage.local.get('schedules');
+  const now = Date.now();
+  const upcoming = Object.values(schedules)
+    .filter((s) => s.whenMs > now)
+    .sort((a, b) => a.whenMs - b.whenMs);
+
+  if (upcoming.length === 0) {
+    listEl.innerHTML = '<li class="upcoming-empty">No scheduled recordings.</li>';
+    return;
+  }
+
+  listEl.innerHTML = '';
+  upcoming.forEach((s) => {
+    const li = document.createElement('li');
+    const meta = document.createElement('div');
+    meta.className = 'upcoming-meta';
+    const urlSpan = document.createElement('span');
+    urlSpan.className = 'url';
+    urlSpan.textContent = shortenUrl(s.url);
+    urlSpan.title = s.url;
+    const timeSpan = document.createElement('span');
+    timeSpan.className = 'time';
+    timeSpan.textContent = formatScheduleTime(new Date(s.whenMs));
+    meta.appendChild(urlSpan);
+    meta.appendChild(timeSpan);
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.className = 'upcoming-cancel';
+    cancelBtn.textContent = 'Cancel';
+    cancelBtn.addEventListener('click', async () => {
+      chrome.alarms.clear(s.id);
+      const { schedules: store = {} } = await chrome.storage.local.get('schedules');
+      delete store[s.id];
+      await chrome.storage.local.set({ schedules: store });
+      refreshUpcomingList();
+    });
+
+    li.appendChild(meta);
+    li.appendChild(cancelBtn);
+    listEl.appendChild(li);
+  });
+}
+
+function toLocalDatetimeString(d) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function formatScheduleTime(d) {
+  const sameDay = (a, b) =>
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth()   === b.getMonth() &&
+    a.getDate()    === b.getDate();
+  const now = new Date();
+  const tomorrow = new Date(now); tomorrow.setDate(tomorrow.getDate() + 1);
+  const timeStr = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (sameDay(d, now))      return `Today at ${timeStr}`;
+  if (sameDay(d, tomorrow)) return `Tomorrow at ${timeStr}`;
+  return d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+function shortenUrl(url) {
+  try {
+    const u = new URL(url);
+    let s = u.host + u.pathname;
+    if (s.length > 38) s = s.slice(0, 36) + '…';
+    return s;
+  } catch {
+    return url.length > 38 ? url.slice(0, 36) + '…' : url;
+  }
 }

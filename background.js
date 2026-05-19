@@ -282,3 +282,99 @@ function fmtDate(d) {
 chrome.commands?.onCommand.addListener((command) => {
   if (command === 'start-quick') chrome.action.openPopup();
 });
+
+// ── Scheduled recordings ──────────────────────────────────────────────────────
+// Flow: alarm fires → open the meeting tab → wait for it to load → show a
+// notification AND open the recorder window pre-pointed at that tab. The user
+// confirms with one click; recording then uses chrome.tabCapture so there's no
+// native screen-picker prompt.
+
+chrome.alarms.onAlarm.addListener(async (alarm) => {
+  if (!alarm.name.startsWith('sched-')) return;
+  try {
+    await handleScheduledAlarm(alarm.name);
+  } catch (err) {
+    console.error('Scheduled alarm failed:', err);
+  }
+});
+
+async function handleScheduledAlarm(scheduleId) {
+  const { schedules = {} } = await chrome.storage.local.get('schedules');
+  const schedule = schedules[scheduleId];
+  if (!schedule) return;
+
+  // Remove from store so it doesn't fire again
+  delete schedules[scheduleId];
+  await chrome.storage.local.set({ schedules });
+
+  // Open the meeting URL in a new active tab
+  const tab = await chrome.tabs.create({ url: schedule.url, active: true });
+
+  // Wait for the tab to finish loading (max 30 seconds)
+  await waitForTabLoad(tab.id, 30000);
+
+  // If it's a Google Meet URL, attempt to auto-click "Join now" after a short delay
+  if (/meet\.google\.com/i.test(schedule.url)) {
+    setTimeout(() => tryClickMeetJoin(tab.id).catch(() => {}), 2500);
+  }
+
+  // Stash the scheduled recording context for the recorder window
+  await chrome.storage.local.set({
+    pendingScheduledRecording: {
+      scheduleId,
+      tabId: tab.id,
+      url: schedule.url,
+      mic: schedule.mic,
+      scheduledFor: schedule.whenMs,
+    },
+  });
+
+  // Open the recorder window (focused so user can click Start)
+  await chrome.windows.create({
+    url:    chrome.runtime.getURL('recorder.html?mode=scheduled'),
+    type:   'popup',
+    width:  RECORDER_WINDOW.width,
+    height: RECORDER_WINDOW.height + 40,
+    focused: true,
+  });
+
+  // Show a system notification as a fallback in case the window is missed
+  chrome.notifications?.create('loomy-' + scheduleId, {
+    type: 'basic',
+    iconUrl: chrome.runtime.getURL('icons/icon128.png'),
+    title: 'Your scheduled recording is ready',
+    message: 'Click Start in the Loomy window to begin recording.',
+    priority: 2,
+  });
+}
+
+function waitForTabLoad(tabId, timeoutMs) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => { if (!done) { done = true; chrome.tabs.onUpdated.removeListener(listener); resolve(); } };
+    const listener = (id, info) => { if (id === tabId && info.status === 'complete') finish(); };
+    chrome.tabs.onUpdated.addListener(listener);
+    setTimeout(finish, timeoutMs);
+  });
+}
+
+async function tryClickMeetJoin(tabId) {
+  // Best-effort: click "Join now" if the user has the meeting open and the
+  // button is present. Fails silently otherwise.
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      func: () => {
+        const labels = ['join now', 'ask to join'];
+        const buttons = Array.from(document.querySelectorAll('button, [role="button"]'));
+        const btn = buttons.find((b) => {
+          const t = (b.textContent || '').trim().toLowerCase();
+          return labels.some((l) => t === l || t.startsWith(l));
+        });
+        if (btn) btn.click();
+      },
+    });
+  } catch (_) {
+    /* page may not allow scripting, ignore */
+  }
+}

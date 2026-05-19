@@ -398,3 +398,147 @@ footer {
 }
 
 .capture-btn:hover { background: #1557b0; }
+
+/* ── Schedule form ──────────────────────────────────────────────────────── */
+
+.schedule-form {
+  background: white;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid #eaeaea;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #555;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.text-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: inherit;
+  color: #1a1a1a;
+  background: white;
+  transition: border-color 0.15s;
+}
+
+.text-input:focus {
+  outline: none;
+  border-color: #e11d48;
+}
+
+.sched-mic-row {
+  margin-top: 2px;
+  padding-top: 4px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.sched-error {
+  font-size: 12px;
+  color: #be123c;
+  background: #fef1f3;
+  border: 1px solid #fbcfe8;
+  padding: 6px 8px;
+  border-radius: 6px;
+  margin-top: 2px;
+}
+
+.schedule-btn {
+  background: #e11d48;
+}
+.schedule-btn:hover { background: #be123c; }
+
+/* ── Upcoming list ──────────────────────────────────────────────────────── */
+
+.upcoming-section {
+  margin-top: 14px;
+}
+
+.upcoming-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: #555;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 6px;
+}
+
+.upcoming-list {
+  list-style: none;
+  background: white;
+  border: 1px solid #eaeaea;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.upcoming-list li {
+  padding: 8px 10px;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.upcoming-list li:last-child { border-bottom: none; }
+
+.upcoming-empty {
+  color: #999;
+  font-style: italic;
+  justify-content: center !important;
+}
+
+.upcoming-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.upcoming-meta .url {
+  font-weight: 500;
+  color: #1a1a1a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.upcoming-meta .time {
+  color: #666;
+  font-size: 11px;
+}
+
+.upcoming-cancel {
+  background: transparent;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  font-size: 11px;
+  padding: 4px 8px;
+  color: #666;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.upcoming-cancel:hover {
+  background: #fef1f3;
+  border-color: #e11d48;
+  color: #e11d48;
+}
