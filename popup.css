@@ -11,6 +11,10 @@ body {
   color: #1a1a1a;
 }
 
+
+/* Force the `hidden` attribute to win over any explicit display rules */
+[hidden] { display: none !important; }
+
 /* ── Auth screen ─────────────────────────────────────────────────────────── */
 
 #auth-screen {

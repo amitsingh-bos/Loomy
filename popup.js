@@ -10,9 +10,15 @@ const userAvatar  = document.getElementById('user-avatar');
 const userEmail   = document.getElementById('user-email');
 
 // ── Boot: check for a cached token silently ────────────────────────────────
+// Both screens start hidden — show whichever is appropriate after the silent
+// auth check, so the auth screen never flashes while we're logged in.
 (async () => {
   const token = await getAuthToken(false);
-  if (token) await enterMainScreen(token);
+  if (token) {
+    await enterMainScreen(token);
+  } else {
+    authScreen.hidden = false;
+  }
 })();
 
 // ── Sign in ────────────────────────────────────────────────────────────────
