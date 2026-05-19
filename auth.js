@@ -41,7 +41,7 @@ async function revokeToken() {
   fetch(`https://oauth2.googleapis.com/revoke?token=${token}`).catch(() => {});
 }
 
-async function uploadToDrive(blob, filename, token) {
+async function uploadToDrive(blob, filename, token, mimeType = 'video/webm') {
   // ── Step 1: open a resumable upload session ──────────────────────────────
   const initResp = await fetch(
     'https://www.googleapis.com/upload/drive/v3/files' +
@@ -51,10 +51,10 @@ async function uploadToDrive(blob, filename, token) {
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
-        'X-Upload-Content-Type': 'video/webm',
+        'X-Upload-Content-Type': mimeType,
         'X-Upload-Content-Length': String(blob.size),
       },
-      body: JSON.stringify({ name: filename, mimeType: 'video/webm' }),
+      body: JSON.stringify({ name: filename, mimeType }),
     }
   );
 
@@ -70,7 +70,7 @@ async function uploadToDrive(blob, filename, token) {
   // Auth is baked into the upload URL — no Authorization header needed here.
   const uploadResp = await fetch(uploadUrl, {
     method: 'PUT',
-    headers: { 'Content-Type': 'video/webm' },
+    headers: { 'Content-Type': mimeType },
     body: blob,
   });
 

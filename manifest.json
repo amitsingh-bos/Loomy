@@ -44,7 +44,7 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["recorder.html", "preview.html", "camera.html"],
+      "resources": ["recorder.html", "preview.html", "camera.html", "screenshot-result.html"],
       "matches": ["<all_urls>"]
     }
   ]

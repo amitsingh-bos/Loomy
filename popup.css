@@ -337,3 +337,60 @@ footer {
   font-size: 11px;
   color: #888;
 }
+
+/* ── Mode toggle (Record video | Screenshot) ─────────────────────────────── */
+
+.mode-toggle {
+  display: flex;
+  background: #f0f0f0;
+  border-radius: 8px;
+  padding: 3px;
+  gap: 3px;
+  margin-bottom: 16px;
+}
+
+.mode-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #666;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.mode-btn:hover { color: #333; }
+
+.mode-btn.active {
+  background: white;
+  color: #1a1a1a;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+}
+
+.mode-btn svg { flex-shrink: 0; }
+
+/* ── Screenshot hint text ────────────────────────────────────────────────── */
+
+.ss-hint {
+  font-size: 11px;
+  color: #777;
+  margin: -6px 0 12px;
+  min-height: 14px;
+  line-height: 1.4;
+}
+
+/* ── Capture button (same shape as start-btn but blue) ──────────────────── */
+
+.capture-btn {
+  background: #1a73e8;
+}
+
+.capture-btn:hover { background: #1557b0; }

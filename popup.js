@@ -1,4 +1,4 @@
-// Popup — authentication gate + recording options
+// Popup — authentication gate + mode toggle (video / screenshot)
 // auth.js is loaded before this script and provides getAuthToken / getUserInfo / revokeToken
 
 const authScreen  = document.getElementById('auth-screen');
@@ -9,20 +9,17 @@ const signOutBtn  = document.getElementById('sign-out-btn');
 const userAvatar  = document.getElementById('user-avatar');
 const userEmail   = document.getElementById('user-email');
 
-// ── Boot: check for a cached token without showing any UI dialog ───────────
+// ── Boot: check for a cached token silently ────────────────────────────────
 (async () => {
   const token = await getAuthToken(false);
-  if (token) {
-    await enterMainScreen(token);
-  }
-  // If no cached token the auth screen (default) stays visible
+  if (token) await enterMainScreen(token);
 })();
 
 // ── Sign in ────────────────────────────────────────────────────────────────
 signInBtn.addEventListener('click', async () => {
   setSignInState('loading');
   try {
-    const token = await getAuthToken(true); // rejects with real error if it fails
+    const token = await getAuthToken(true);
     await enterMainScreen(token);
   } catch (err) {
     showAuthError(friendlyAuthError(err.message));
@@ -32,35 +29,54 @@ signInBtn.addEventListener('click', async () => {
 
 // ── Sign out ───────────────────────────────────────────────────────────────
 signOutBtn.addEventListener('click', async () => {
-  signOutBtn.disabled = true;
+  signOutBtn.disabled    = true;
   signOutBtn.textContent = 'Signing out…';
   await revokeToken();
   mainScreen.hidden = true;
   authScreen.hidden = false;
-  signOutBtn.disabled = false;
+  signOutBtn.disabled    = false;
   signOutBtn.textContent = 'Sign out';
 });
 
-// ── Show main recording screen ─────────────────────────────────────────────
+// ── Show main screen ───────────────────────────────────────────────────────
 async function enterMainScreen(token) {
-  // Fetch profile info to display in the user bar
   try {
     const info = await getUserInfo(token);
     userEmail.textContent = info.email || 'Google Account';
-    if (info.picture) {
-      userAvatar.src = info.picture;
-      userAvatar.hidden = false;
-    }
+    if (info.picture) { userAvatar.src = info.picture; userAvatar.hidden = false; }
   } catch {
     userEmail.textContent = 'Google Account';
   }
-
   authScreen.hidden = true;
   mainScreen.hidden = false;
-  initRecordingUI();
+  initUI();
 }
 
-// ── Recording UI (initialised once the user is authenticated) ──────────────
+// ── Init UI after authentication ───────────────────────────────────────────
+function initUI() {
+  initModeToggle();
+  initRecordingUI();
+  initScreenshotUI();
+}
+
+// ── Mode toggle ────────────────────────────────────────────────────────────
+function initModeToggle() {
+  const modeBtns        = document.querySelectorAll('.mode-btn');
+  const videoOptions    = document.getElementById('video-options');
+  const screenshotOptions = document.getElementById('screenshot-options');
+
+  modeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      modeBtns.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      const mode = btn.dataset.mode;
+      videoOptions.hidden      = mode !== 'video';
+      screenshotOptions.hidden = mode !== 'screenshot';
+    });
+  });
+}
+
+// ── Video recording UI ─────────────────────────────────────────────────────
 function initRecordingUI() {
   const micToggle      = document.getElementById('mic-toggle');
   const camToggle      = document.getElementById('cam-toggle');
@@ -69,16 +85,15 @@ function initRecordingUI() {
   const camDevice      = document.getElementById('cam-device');
   const startBtn       = document.getElementById('start-btn');
 
-  // Restore saved preferences
   chrome.storage.local.get(
     ['source', 'mic', 'cam', 'sysAudio', 'micDeviceId', 'camDeviceId'],
     (prefs) => {
       if (prefs.source) {
-        const radio = document.querySelector(`input[name="source"][value="${prefs.source}"]`);
-        if (radio) radio.checked = true;
+        const r = document.querySelector(`input[name="source"][value="${prefs.source}"]`);
+        if (r) r.checked = true;
       }
-      if (typeof prefs.mic     === 'boolean') micToggle.checked      = prefs.mic;
-      if (typeof prefs.cam     === 'boolean') camToggle.checked      = prefs.cam;
+      if (typeof prefs.mic      === 'boolean') micToggle.checked      = prefs.mic;
+      if (typeof prefs.cam      === 'boolean') camToggle.checked      = prefs.cam;
       if (typeof prefs.sysAudio === 'boolean') sysAudioToggle.checked = prefs.sysAudio;
       populateDevices(prefs.micDeviceId, prefs.camDeviceId);
     }
@@ -86,7 +101,6 @@ function initRecordingUI() {
 
   camDevice.disabled = !camToggle.checked;
   micDevice.disabled = !micToggle.checked;
-
   camToggle.addEventListener('change', () => { camDevice.disabled = !camToggle.checked; });
   micToggle.addEventListener('change', () => { micDevice.disabled = !micToggle.checked; });
 
@@ -94,11 +108,11 @@ function initRecordingUI() {
     const source  = document.querySelector('input[name="source"]:checked').value;
     const options = {
       source,
-      mic:       micToggle.checked,
-      cam:       camToggle.checked,
-      sysAudio:  sysAudioToggle.checked,
-      micDeviceId: micDevice.value  || null,
-      camDeviceId: camDevice.value  || null,
+      mic:         micToggle.checked,
+      cam:         camToggle.checked,
+      sysAudio:    sysAudioToggle.checked,
+      micDeviceId: micDevice.value || null,
+      camDeviceId: camDevice.value || null,
     };
     await chrome.storage.local.set(options);
     chrome.runtime.sendMessage({ type: 'START_RECORDING', options }, () => window.close());
@@ -108,31 +122,25 @@ function initRecordingUI() {
 async function populateDevices(savedMicId, savedCamId) {
   try {
     const tempStream = await navigator.mediaDevices
-      .getUserMedia({ audio: true, video: true })
-      .catch(() => null);
-
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    const mics    = devices.filter((d) => d.kind === 'audioinput');
-    const cams    = devices.filter((d) => d.kind === 'videoinput');
+      .getUserMedia({ audio: true, video: true }).catch(() => null);
+    const devices  = await navigator.mediaDevices.enumerateDevices();
     const micDevice = document.getElementById('mic-device');
     const camDevice = document.getElementById('cam-device');
 
     micDevice.innerHTML = '';
-    mics.forEach((d, i) => {
-      const opt = document.createElement('option');
-      opt.value = d.deviceId;
-      opt.textContent = d.label || `Microphone ${i + 1}`;
-      if (savedMicId && d.deviceId === savedMicId) opt.selected = true;
-      micDevice.appendChild(opt);
+    devices.filter((d) => d.kind === 'audioinput').forEach((d, i) => {
+      const o = document.createElement('option');
+      o.value = d.deviceId; o.textContent = d.label || `Microphone ${i + 1}`;
+      if (savedMicId && d.deviceId === savedMicId) o.selected = true;
+      micDevice.appendChild(o);
     });
 
     camDevice.innerHTML = '';
-    cams.forEach((d, i) => {
-      const opt = document.createElement('option');
-      opt.value = d.deviceId;
-      opt.textContent = d.label || `Camera ${i + 1}`;
-      if (savedCamId && d.deviceId === savedCamId) opt.selected = true;
-      camDevice.appendChild(opt);
+    devices.filter((d) => d.kind === 'videoinput').forEach((d, i) => {
+      const o = document.createElement('option');
+      o.value = d.deviceId; o.textContent = d.label || `Camera ${i + 1}`;
+      if (savedCamId && d.deviceId === savedCamId) o.selected = true;
+      camDevice.appendChild(o);
     });
 
     if (tempStream) tempStream.getTracks().forEach((t) => t.stop());
@@ -141,7 +149,38 @@ async function populateDevices(savedMicId, savedCamId) {
   }
 }
 
-// ── Helpers ────────────────────────────────────────────────────────────────
+// ── Screenshot UI ──────────────────────────────────────────────────────────
+function initScreenshotUI() {
+  const captureBtn = document.getElementById('capture-btn');
+  const ssHint     = document.getElementById('ss-hint');
+  const hints = {
+    'selected-area': 'Click Capture, then drag a rectangle on the page.',
+    'visible':       'Captures exactly what is visible in the active tab.',
+    'full-page':     'Scrolls and stitches the entire page — may take a few seconds.',
+  };
+
+  function updateHint() {
+    const type = document.querySelector('input[name="ss-type"]:checked')?.value;
+    ssHint.textContent = hints[type] || '';
+  }
+
+  document.querySelectorAll('input[name="ss-type"]').forEach((r) => {
+    r.addEventListener('change', updateHint);
+  });
+  updateHint();
+
+  captureBtn.addEventListener('click', async () => {
+    const screenshotType = document.querySelector('input[name="ss-type"]:checked').value;
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab) return;
+    chrome.runtime.sendMessage(
+      { type: 'TAKE_SCREENSHOT', screenshotType, tabId: tab.id },
+      () => window.close()
+    );
+  });
+}
+
+// ── Auth helpers ───────────────────────────────────────────────────────────
 
 function setSignInState(state) {
   if (state === 'loading') {
@@ -167,17 +206,11 @@ function showAuthError(msg) {
 
 function friendlyAuthError(raw) {
   if (!raw) return 'Sign-in failed. Please try again.';
-  // Placeholder client_id was never replaced
-  if (raw.includes('bad client id') || raw.includes('REPLACE_WITH')) {
-    return 'OAuth not configured: open manifest.json and replace REPLACE_WITH_YOUR_GOOGLE_OAUTH_CLIENT_ID with your real Google OAuth client ID.';
-  }
-  // Extension ID not registered in Google Cloud Console
-  if (raw.includes('not allowed') || raw.includes('access_denied')) {
-    return 'Access denied. Make sure this extension\'s ID is added as an authorised origin in your Google Cloud OAuth client.';
-  }
-  // User dismissed the dialog
-  if (raw.includes('did not approve') || raw.includes('cancelled') || raw.includes('canceled')) {
+  if (raw.includes('bad client id') || raw.includes('REPLACE_WITH'))
+    return 'OAuth not configured: replace REPLACE_WITH_YOUR_GOOGLE_OAUTH_CLIENT_ID in manifest.json with your real Google OAuth client ID.';
+  if (raw.includes('not allowed') || raw.includes('access_denied'))
+    return "Access denied. Add this extension's ID as an authorised origin in your Google Cloud OAuth client.";
+  if (raw.includes('did not approve') || raw.includes('cancelled') || raw.includes('canceled'))
     return 'Sign-in was cancelled. Please try again.';
-  }
-  return raw; // show Chrome's raw message for anything else
+  return raw;
 }

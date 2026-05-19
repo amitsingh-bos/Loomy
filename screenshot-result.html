@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Screenshot — Loomy</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f0f12;
+      color: #f5f5f5;
+      min-height: 100vh;
+      padding: 32px 24px;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .header .dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #e11d48;
+    }
+    .header h1 { font-size: 22px; font-weight: 700; }
+    .meta { color: #999; font-size: 13px; margin-bottom: 20px; }
+    img {
+      max-width: 100%;
+      border-radius: 12px;
+      background: #000;
+      box-shadow: 0 6px 30px rgba(0,0,0,0.5);
+      display: block;
+    }
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    button {
+      padding: 12px 20px;
+      border-radius: 8px;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s;
+    }
+    .primary   { background: #e11d48; color: white; }
+    .primary:hover { background: #be123c; }
+    .drive     { background: #1a73e8; color: white; }
+    .drive:hover:not(:disabled) { background: #1557b0; }
+    .drive:disabled { opacity: 0.65; cursor: not-allowed; }
+    .drive-success  { background: #188038; color: white; }
+    .drive-success:hover { background: #145c30; }
+    .ghost {
+      background: transparent;
+      color: #ccc;
+      border: 1px solid #3a3a3f;
+    }
+    .ghost:hover { color: white; background: #1a1a1e; }
+    .drive-error {
+      font-size: 12px;
+      color: #ff8a8a;
+      margin-top: 8px;
+      width: 100%;
+    }
+    .empty { text-align: center; padding: 80px 20px; color: #777; }
+    .empty h2 { font-size: 20px; margin-bottom: 8px; color: #ccc; }
+    svg { width: 16px; height: 16px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="dot"></div>
+      <h1>Your screenshot</h1>
+    </div>
+    <div id="content"></div>
+  </div>
+  <script src="auth.js"></script>
+  <script src="screenshot-result.js"></script>
+</body>
+</html>
