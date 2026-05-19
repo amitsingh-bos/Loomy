@@ -105,7 +105,8 @@ function initRecordingUI() {
   micToggle.addEventListener('change', () => { micDevice.disabled = !micToggle.checked; });
 
   startBtn.addEventListener('click', async () => {
-    const source  = document.querySelector('input[name="source"]:checked').value;
+    const sourceEl = document.querySelector('input[name="source"]:checked') || document.querySelector('input[name="source"]');
+    const source  = sourceEl ? sourceEl.value : 'screen';
     const options = {
       source,
       mic:         micToggle.checked,
@@ -115,7 +116,8 @@ function initRecordingUI() {
       camDeviceId: camDevice.value || null,
     };
     await chrome.storage.local.set(options);
-    chrome.runtime.sendMessage({ type: 'START_RECORDING', options }, () => window.close());
+    chrome.runtime.sendMessage({ type: 'START_RECORDING', options });
+    window.close();
   });
 }
 
@@ -173,10 +175,8 @@ function initScreenshotUI() {
     const screenshotType = document.querySelector('input[name="ss-type"]:checked').value;
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab) return;
-    chrome.runtime.sendMessage(
-      { type: 'TAKE_SCREENSHOT', screenshotType, tabId: tab.id },
-      () => window.close()
-    );
+    chrome.runtime.sendMessage({ type: 'TAKE_SCREENSHOT', screenshotType, tabId: tab.id });
+    window.close();
   });
 }
 

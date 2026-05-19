@@ -7,7 +7,7 @@
 </head>
 <body>
 
-  <!-- ── Auth screen ─────────────────────────────────────────────────────── -->
+  <!-- ── Auth screen (shown only when NOT signed in) ─────────────────────── -->
   <div id="auth-screen">
     <div class="auth-wrap">
       <div class="logo">
@@ -28,7 +28,7 @@
     </div>
   </div>
 
-  <!-- ── Main screen ─────────────────────────────────────────────────────── -->
+  <!-- ── Main screen (shown only when signed in) ─────────────────────────── -->
   <div id="main-screen" hidden>
 
     <!-- User bar -->
@@ -66,44 +66,11 @@
         </button>
       </div>
 
-      <!-- ── Video options (default visible) ──────────────────────────── -->
+      <!-- ── Video options ─────────────────────────────────────────────── -->
       <div id="video-options">
-        <section class="source-section">
-          <h2>What do you want to record?</h2>
-          <div class="source-options">
-            <label class="source-option">
-              <input type="radio" name="source" value="screen" checked>
-              <div class="source-card">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="2" y="3" width="20" height="14" rx="2"></rect>
-                  <line x1="8" y1="21" x2="16" y2="21"></line>
-                  <line x1="12" y1="17" x2="12" y2="21"></line>
-                </svg>
-                <span>Screen</span>
-              </div>
-            </label>
-            <label class="source-option">
-              <input type="radio" name="source" value="window">
-              <div class="source-card">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="3" y="3" width="18" height="18" rx="2"></rect>
-                  <path d="M3 9h18"></path>
-                </svg>
-                <span>Window</span>
-              </div>
-            </label>
-            <label class="source-option">
-              <input type="radio" name="source" value="tab">
-              <div class="source-card">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M3 7l5-4 5 4v14H3z"></path>
-                  <path d="M13 7h8v14h-8"></path>
-                </svg>
-                <span>Tab</span>
-              </div>
-            </label>
-          </div>
-        </section>
+        <!-- "What do you want to record?" + Screen/Window/Tab cards removed per request -->
+        <!-- Default source is implicitly the whole screen; Chrome's native picker still lets the user choose -->
+        <input type="hidden" name="source" value="screen">
 
         <section class="toggles">
           <label class="toggle-row">
@@ -207,7 +174,6 @@
             </label>
 
           </div>
-          <!-- Hint shown for full-page and selected-area -->
           <p id="ss-hint" class="ss-hint"></p>
         </section>
 
