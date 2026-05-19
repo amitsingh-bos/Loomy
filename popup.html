@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Loomy</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+
+  <!-- ── Auth screen: shown by default until a cached token is found ──────── -->
+  <div id="auth-screen">
+    <div class="auth-wrap">
+      <div class="logo">
+        <div class="logo-dot"></div>
+        <h1>Loomy</h1>
+      </div>
+      <p class="auth-tagline">Sign in to record your screen<br>and save to Google Drive</p>
+
+      <button id="sign-in-btn" class="google-btn">
+        <svg viewBox="0 0 24 24" width="18" height="18" xmlns="http://www.w3.org/2000/svg">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+        </svg>
+        Continue with Google
+      </button>
+
+      <p id="auth-error" class="auth-error" hidden></p>
+    </div>
+  </div>
+
+  <!-- ── Main screen: shown once signed in ─────────────────────────────────── -->
+  <div id="main-screen" hidden>
+    <div class="user-bar">
+      <img id="user-avatar" class="user-avatar" src="" alt="" hidden>
+      <span id="user-email" class="user-email"></span>
+      <button id="sign-out-btn" class="sign-out-btn">Sign out</button>
+    </div>
+
+    <div class="container">
+      <header>
+        <div class="logo">
+          <div class="logo-dot"></div>
+          <h1>Loomy</h1>
+        </div>
+        <p class="tagline">Record your screen, voice, and face</p>
+      </header>
+
+      <section class="source-section">
+        <h2>What do you want to record?</h2>
+        <div class="source-options">
+          <label class="source-option">
+            <input type="radio" name="source" value="screen" checked>
+            <div class="source-card">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                <line x1="8" y1="21" x2="16" y2="21"></line>
+                <line x1="12" y1="17" x2="12" y2="21"></line>
+              </svg>
+              <span>Screen</span>
+            </div>
+          </label>
+          <label class="source-option">
+            <input type="radio" name="source" value="window">
+            <div class="source-card">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <path d="M3 9h18"></path>
+              </svg>
+              <span>Window</span>
+            </div>
+          </label>
+          <label class="source-option">
+            <input type="radio" name="source" value="tab">
+            <div class="source-card">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 7l5-4 5 4v14H3z"></path>
+                <path d="M13 7h8v14h-8"></path>
+              </svg>
+              <span>Tab</span>
+            </div>
+          </label>
+        </div>
+      </section>
+
+      <section class="toggles">
+        <label class="toggle-row">
+          <div class="toggle-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"></path>
+              <path d="M19 10v2a7 7 0 01-14 0v-2"></path>
+              <line x1="12" y1="19" x2="12" y2="23"></line>
+              <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>
+            <span>Microphone</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="mic-toggle" checked>
+            <span class="slider"></span>
+          </label>
+        </label>
+
+        <select id="mic-device" class="device-select"></select>
+
+        <label class="toggle-row">
+          <div class="toggle-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="23 7 16 12 23 17 23 7"></polygon>
+              <rect x="1" y="5" width="15" height="14" rx="2"></rect>
+            </svg>
+            <span>Webcam (overlay)</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="cam-toggle">
+            <span class="slider"></span>
+          </label>
+        </label>
+
+        <select id="cam-device" class="device-select" disabled></select>
+
+        <label class="toggle-row">
+          <div class="toggle-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 18v-6a9 9 0 0118 0v6"></path>
+              <path d="M21 19a2 2 0 01-2 2h-1v-6h3v4zM3 19a2 2 0 002 2h1v-6H3v4z"></path>
+            </svg>
+            <span>System audio</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="sys-audio-toggle">
+            <span class="slider"></span>
+          </label>
+        </label>
+      </section>
+
+      <button id="start-btn" class="start-btn">
+        <span class="rec-dot"></span>
+        Start Recording
+      </button>
+
+      <footer>
+        <span class="hint">Shortcut: Ctrl/Cmd + Shift + R</span>
+      </footer>
+    </div>
+  </div>
+
+  <script src="auth.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

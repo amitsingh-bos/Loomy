@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "name": "Loomy — Screen Recorder with Voice",
+  "version": "1.0.0",
+  "description": "Record your screen, microphone, and webcam — Loom-style screen recording. Save recordings as WebM video.",
+  "permissions": [
+    "activeTab",
+    "desktopCapture",
+    "tabCapture",
+    "storage",
+    "downloads",
+    "scripting",
+    "tabs",
+    "offscreen",
+    "identity"
+  ],
+  "host_permissions": ["<all_urls>"],
+  "oauth2": {
+    "client_id": "1090282402820-1d0d26406cs3meh6lfo1b21b68q8t6g5.apps.googleusercontent.com",
+    "scopes": [
+      "https://www.googleapis.com/auth/drive.file",
+      "https://www.googleapis.com/auth/userinfo.email",
+      "https://www.googleapis.com/auth/userinfo.profile"
+    ]
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Start a recording",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["recorder.html", "preview.html", "camera.html"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

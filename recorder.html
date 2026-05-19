@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Recording — Loomy</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #1a1a1a;
+      color: white;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .rec-indicator {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #e11d48;
+      animation: blink 1s infinite;
+    }
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.3; }
+    }
+    .status {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .timer {
+      font-size: 22px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      margin: 8px 0;
+      color: #f5f5f5;
+    }
+    .info {
+      font-size: 12px;
+      color: #999;
+      margin-bottom: 12px;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+    }
+    button {
+      flex: 1;
+      padding: 10px;
+      border-radius: 6px;
+      border: none;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .pause-btn { background: #3b3b3b; color: white; }
+    .pause-btn:hover { background: #4a4a4a; }
+    .stop-btn { background: #e11d48; color: white; }
+    .stop-btn:hover { background: #be123c; }
+    .cancel-btn { background: transparent; color: #888; border: 1px solid #3b3b3b; }
+    .cancel-btn:hover { background: #2a2a2a; color: white; }
+    .error {
+      padding: 12px;
+      background: #3b1a1a;
+      border: 1px solid #5b2a2a;
+      border-radius: 6px;
+      color: #ff8a8a;
+      font-size: 12px;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .starting {
+      text-align: center;
+      padding: 24px;
+      color: #aaa;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="rec-indicator" id="rec-dot"></div>
+    <div class="status" id="status">Starting recording…</div>
+  </div>
+  <div class="error" id="error"></div>
+  <div class="timer" id="timer">00:00</div>
+  <div class="info" id="info"></div>
+  <div class="controls">
+    <button class="pause-btn" id="pause-btn" disabled>Pause</button>
+    <button class="stop-btn" id="stop-btn" disabled>Stop &amp; Save</button>
+    <button class="cancel-btn" id="cancel-btn">Cancel</button>
+  </div>
+  <script src="recorder.js"></script>
+</body>
+</html>
